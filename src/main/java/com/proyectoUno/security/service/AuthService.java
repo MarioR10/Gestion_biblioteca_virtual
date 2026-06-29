@@ -77,7 +77,7 @@ public class AuthService {
     @Transactional
     public AuthResponse login(LoginRequest request){
 
-        logger.debug("Iniciando autenticacion para el usuario (login)");
+        logger.info("Intento de inicio de sesion para el usuario: {}", request.email());
 
         /*
          * Se delega el proceso de autenticación al AuthenticationManager.
@@ -100,6 +100,7 @@ public class AuthService {
                 )
          );
 
+         logger.info("Autenticacion exitosa para el usuario: {}", request.email());
          //Obtenemos el UserDetails a partir del objeto Authentication (asi evitamos hacer una segunda consulta a la base de datos)
          UserDetails userDetails = (UserDetails) authentication.getPrincipal();
 
@@ -149,6 +150,7 @@ public class AuthService {
         refreshTokenRepository.save(refreshTokenEntity);
          logger.info("Mapeo a entidad RefreshToken exitoso: {}, expiración guardada: {}", refreshToken, refreshTokenEntity.getFechaExpiracion().atZone(ZoneId.of("UTC")));
 
+         logger.info("Inicio de sesion completado. Tokens generados para el usuario: {}", usuario.getEmail());
          return  new AuthResponse(jwtToken,refreshToken);
     }
 
@@ -270,16 +272,24 @@ public class AuthService {
     @Transactional
     public void logout( String accessToken, String refreshToken){
 
+        String usuarioEmail = jwtService.getUsernameFromToken(accessToken);
+        logger.info("Iniciando cierre de sesion para el usuario: {}", usuarioEmail);
+
         //1. Invalidar el accessToken actual en redis(TTL = tiempo restante)
         tokenBlackListService.blackListToken(accessToken, jwtService.getRemainingTime(accessToken));
+        logger.debug("Access token añadido a la lista negra (Redis) para el usuario: {}", usuarioEmail);
+
         //2. invalidar el refreshToken en la base de datos y en Redis
         RefreshToken refreshTokenEntity = refreshTokenRepository.findRefreshTokenByToken(refreshToken)
                 .orElseThrow(()-> new EntidadNoEncontradaException("El token no ha sido encontrado"));
         refreshTokenEntity.setRevoked(true);
         refreshTokenRepository.save(refreshTokenEntity);
+        logger.debug("Refresh token revocado en base de datos para el usuario: {}", usuarioEmail);
 
         tokenBlackListService.blackListToken(refreshToken, jwtService.getRemainingTime(refreshToken));
+        logger.debug("Refresh token añadido a la lista negra (Redis) para el usuario: {}", usuarioEmail);
 
         SecurityContextHolder.clearContext();
+        logger.info("Cierre de sesion completado exitosamente para el usuario: {}", usuarioEmail);
     }
 }
