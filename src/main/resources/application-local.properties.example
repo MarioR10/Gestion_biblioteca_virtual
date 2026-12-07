@@ -1,0 +1,15 @@
+# 1. Copia este archivo como application-local.properties (en esta misma carpeta).
+# 2. Llena los valores. Ese archivo esta en .gitignore.
+
+# PostgreSQL (Neon u otro): URL JDBC sin usuario ni password dentro
+
+# Ejemplo: jdbc:postgresql://<host>/<base_de_datos>?sslmode=require
+spring.datasource.url=
+spring.datasource.username=
+spring.datasource.password=
+
+# Clave HMAC en Base64 de al menos 32 bytes.
+jwt.secret=
+
+# Google Books API:
+google.books.api.key=
